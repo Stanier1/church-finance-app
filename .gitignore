@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+.env
+npm-debug.log*
+local.db
+local.db-wal
+local.db-shm

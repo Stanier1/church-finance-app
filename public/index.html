@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Church Finance Dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  --navy: #1f3a5f;
+  --navy-dark: #142a45;
+  --gold: #c8963e;
+  --gold-dark: #a9782a;
+  --green: #1e7d4f;
+  --green-bg: #e7f5ee;
+  --red: #b23b3b;
+  --red-bg: #fbeaea;
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --border: #e1e4e9;
+  --text: #26303b;
+  --muted: #6b7583;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+}
+header.topbar {
+  background: var(--navy);
+  color: #fff;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+header.topbar h1 {
+  font-size: 17px;
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: .2px;
+}
+header.topbar .sub {
+  font-size: 12px;
+  color: #cdd8e6;
+  margin-top: 2px;
+}
+.user-box { display: flex; align-items: center; gap: 10px; }
+.user-box .who { font-size: 13px; color: #dce5f0; }
+.btn {
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-gold { background: var(--gold); color: #1a1a1a; }
+.btn-gold:hover { background: var(--gold-dark); }
+.btn-outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); }
+.btn-outline:hover { background: rgba(255,255,255,.12); }
+.btn-light { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+.btn-light:hover { background: #f0f2f5; }
+.btn-green { background: var(--green); color: #fff; }
+.btn-green:hover { background: #175f3d; }
+.btn-red { background: var(--red); color: #fff; }
+.btn-red:hover { background: #8f2f2f; }
+.btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 5px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-block { width: 100%; justify-content: center; }
+
+nav.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--navy-dark);
+  padding: 0 16px;
+  overflow-x: auto;
+}
+nav.tabs button {
+  background: none;
+  border: none;
+  color: #b9c6d8;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+}
+nav.tabs button.active {
+  color: #fff;
+  border-bottom-color: var(--gold);
+}
+
+main { padding: 20px; max-width: 1180px; margin: 0 auto; }
+.section { display: none; }
+.section.active { display: block; }
+
+#appShell.hidden { display: none; }
+#loginScreen {
+  min-height: 100vh; display: none; align-items: center; justify-content: center;
+  background: var(--bg); padding: 20px;
+}
+#loginScreen.active { display: flex; }
+.login-card {
+  background: #fff; border: 1px solid var(--border); border-radius: 12px;
+  padding: 32px 30px; max-width: 380px; width: 100%; box-shadow: 0 4px 20px rgba(0,0,0,.06);
+}
+.login-card h2 { margin: 0 0 4px; color: var(--navy); }
+.login-card p.helper-top { color: var(--muted); font-size: 13px; margin: 0 0 20px; }
+#loginError, #adminModalError { color: var(--red); font-size: 12.5px; min-height: 16px; margin-bottom: 6px; }
+#connError {
+  display: none; background: var(--red-bg); color: var(--red); font-size: 12.5px;
+  padding: 8px 14px; text-align: center;
+}
+#connError.show { display: block; }
+
+.cards-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.account-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  border-top: 4px solid var(--navy);
+}
+.account-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.account-card h2 { margin: 0; font-size: 15px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+.account-card .balance { font-size: 30px; font-weight: 700; margin: 4px 0 12px; color: var(--navy); }
+.account-card .stat-row { display: flex; gap: 18px; margin-bottom: 14px; }
+.account-card .stat { font-size: 12px; color: var(--muted); }
+.account-card .stat b { display: block; font-size: 15px; margin-top: 2px; }
+.account-card .stat.in b { color: var(--green); }
+.account-card .stat.out b { color: var(--red); }
+.account-card .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+}
+.panel h3 { margin: 0 0 14px; font-size: 15px; color: var(--navy); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+.panel-head h3 { margin: 0; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .3px; }
+tr:hover td { background: #fafbfc; }
+.amt-in { color: var(--green); font-weight: 600; }
+.amt-out { color: var(--red); font-weight: 600; }
+.by-line { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.tag {
+  display: inline-block;
+  background: #eef1f5;
+  color: var(--navy);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.row-actions button { margin-right: 4px; }
+.empty-row td { text-align: center; color: var(--muted); padding: 24px 0; }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+.field input, .field select, .field textarea {
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  background: #fff;
+  color: var(--text);
+}
+.type-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
+.type-toggle label {
+  flex: 1;
+  text-align: center;
+  padding: 9px 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--muted);
+}
+.type-toggle input { display: none; }
+.type-toggle label.in-active { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+.type-toggle label.out-active { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(20,30,45,.5);
+  display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: #fff; border-radius: 10px; padding: 22px 24px;
+  width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
+}
+.modal-box h3 { margin: 0 0 16px; color: var(--navy); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.summary-box { background: #fafbfc; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.summary-box .lbl { font-size: 11.5px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+.summary-box .val { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--navy); }
+.summary-box.in .val { color: var(--green); }
+.summary-box.out .val { color: var(--red); }
+
+.filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
+.filters .field { min-width: 150px; }
+
+.helper { font-size: 12px; color: var(--muted); margin-top: -8px; margin-bottom: 12px; }
+#entryCategoryCustomField { display: none; }
+
+#reportArea h4 { color: var(--navy); margin: 18px 0 8px; font-size: 13.5px; text-transform: uppercase; letter-spacing: .3px; }
+.report-title { text-align: center; margin-bottom: 4px; }
+.report-title h2 { margin: 0; color: var(--navy); }
+.report-title p { margin: 2px 0; color: var(--muted); font-size: 13px; }
+
+.avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 700; color: #fff; font-size: 14px; flex-shrink: 0;
+  overflow: hidden; background: var(--navy);
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.logo-row { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.logo-row input[type=file] { font-size: 12px; }
+
+.manage-list { display: flex; flex-direction: column; gap: 10px; }
+.manage-item {
+  display: flex; align-items: center; gap: 14px;
+  border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; flex-wrap: wrap;
+}
+.manage-item .info { flex: 1; min-width: 160px; }
+.manage-item .info .name { font-weight: 700; color: var(--navy); font-size: 14.5px; }
+.manage-item .info .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.manage-item .bal { font-weight: 700; color: var(--navy); white-space: nowrap; margin-right: 4px; }
+.manage-item .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip {
+  background: #eef1f5; color: var(--navy); border-radius: 14px;
+  padding: 4px 8px 4px 12px; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px;
+}
+.chip button {
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 14px; line-height: 1; padding: 0 2px;
+}
+
+@media print {
+  header.topbar, nav.tabs, .no-print { display: none !important; }
+  body { background: #fff; }
+  main { padding: 0; max-width: none; }
+  .section { display: none !important; }
+  #printSection { display: block !important; }
+  .panel { border: none; box-shadow: none; padding: 0; }
+}
+#printSection { display: none; }
+</style>
+</head>
+<body>
+
+<div id="connError"></div>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <h2>Church Finance Dashboard</h2>
+    <p class="helper-top">Sign in with your admin credentials.</p>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="you@church.org" autocomplete="username">
+    </div>
+    <div class="field" style="margin-bottom:6px;">
+      <label>Password</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter'){doLogin();}">
+    </div>
+    <div id="loginError"></div>
+    <button class="btn btn-gold btn-block" onclick="doLogin()">Sign In</button>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div id="appShell" class="hidden">
+
+  <header class="topbar">
+    <div>
+      <h1>Church Finance Dashboard</h1>
+      <div class="sub" id="todayLabel"></div>
+    </div>
+    <div class="user-box">
+      <span class="who">Signed in as <b id="currentUserLabel"></b></span>
+      <button class="btn btn-outline btn-sm" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="dashboard" class="active" onclick="showTab('dashboard')">Dashboard</button>
+    <button data-tab="ledger" onclick="showTab('ledger')">Ledger</button>
+    <button data-tab="reports" onclick="showTab('reports')">Reports</button>
+    <button data-tab="manage" onclick="showTab('manage')">Accounts</button>
+    <button data-tab="admins" onclick="showTab('admins')">Admins</button>
+  </nav>
+
+  <main>
+
+    <!-- DASHBOARD -->
+    <section class="section active" id="tab-dashboard">
+      <div class="cards-row" id="dashboardCards"></div>
+      <div class="panel">
+        <div class="panel-head"><h3>Recent Activity (All Accounts)</h3></div>
+        <table>
+          <thead><tr><th>Date</th><th>Account</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead>
+          <tbody id="recentActivityBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- LEDGER -->
+    <section class="section" id="tab-ledger">
+      <div class="panel">
+        <div class="panel-head">
+          <h3 id="ledgerTitle">Account Ledger</h3>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <select id="ledgerAccountSelect" onchange="onLedgerAccountChange()" style="min-width:200px;"></select>
+            <span style="font-size:13px;color:var(--muted);">Balance: <b id="ledgerBalanceLabel" style="color:var(--navy);"></b></span>
+            <button class="btn btn-green btn-sm" onclick="openEntryModal(currentLedgerAccount,'income')">+ Add Income</button>
+            <button class="btn btn-red btn-sm" onclick="openEntryModal(currentLedgerAccount,'expense')">+ Add Expense</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th><th>Balance</th><th></th></tr></thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="section" id="tab-reports">
+      <div class="panel no-print">
+        <h3>Generate Report</h3>
+        <div class="filters">
+          <div class="field">
+            <label>Account</label>
+            <select id="reportAccount"></select>
+          </div>
+          <div class="field">
+            <label>Period</label>
+            <select id="reportPeriod" onchange="onPeriodChange()">
+              <option value="this-month">This Month</option>
+              <option value="last-month">Last Month</option>
+              <option value="this-year">This Year</option>
+              <option value="all">All Time</option>
+              <option value="custom">Custom Range</option>
+            </select>
+          </div>
+          <div class="field" id="customFromField" style="display:none;">
+            <label>From</label>
+            <input type="date" id="reportFrom">
+          </div>
+          <div class="field" id="customToField" style="display:none;">
+            <label>To</label>
+            <input type="date" id="reportTo">
+          </div>
+          <div class="field" style="flex:0;">
+            <button class="btn btn-gold" onclick="generateReport()">Generate</button>
+          </div>
+          <div class="field" style="flex:0;">
+            <button class="btn btn-light" id="printBtn" onclick="printReport()" disabled>Print / Save PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="reportArea" style="display:none;">
+        <div class="report-title">
+          <h2 id="reportTitleAccount">Report</h2>
+          <p id="reportTitlePeriod"></p>
+        </div>
+        <div class="summary-grid" id="reportSummaryGrid"></div>
+        <div id="reportBreakdownWrap"></div>
+        <h4>Transactions</h4>
+        <table>
+          <thead><tr><th>Date</th><th>Account</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead>
+          <tbody id="reportTxBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MANAGE ACCOUNTS -->
+    <section class="section" id="tab-manage">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Manage Accounts</h3>
+          <button class="btn btn-gold btn-sm" onclick="openAccountModal(null)">+ Add Account</button>
+        </div>
+        <p class="helper">Add, edit, or remove accounts. Each account can have its own name, logo, opening balance, and department members. Changes sync to every device automatically.</p>
+        <div class="manage-list" id="accountsManageList"></div>
+      </div>
+    </section>
+
+    <!-- ADMINS -->
+    <section class="section" id="tab-admins">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Admin Users</h3>
+          <button class="btn btn-gold btn-sm" onclick="openAdminModal()">+ Add Admin</button>
+        </div>
+        <p class="helper">Anyone listed here can log in from any device with their own email and password. Entries they add or edit show their name.</p>
+        <div class="manage-list" id="adminsList"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Hidden print-only mirror of the report -->
+<div id="printSection"></div>
+
+<!-- Account Modal (Add / Edit) -->
+<div class="modal-overlay" id="accountModal">
+  <div class="modal-box" style="max-width:520px;">
+    <h3 id="accountModalTitle">Add Account</h3>
+    <div class="logo-row">
+      <div id="accountModalLogoPreview" class="avatar" style="width:56px;height:56px;font-size:18px;"></div>
+      <div>
+        <input type="file" accept="image/*" id="accountModalLogoInput" onchange="onLogoFileChange(event)">
+        <div style="margin-top:6px;">
+          <button class="btn btn-light btn-sm" type="button" onclick="removeAccountLogo()">Remove Logo</button>
+        </div>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Account Name</label>
+      <input type="text" id="accountModalName" placeholder="e.g. Partners Account">
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Opening Balance ($)</label>
+        <input type="number" step="0.01" id="accountModalOpening">
+      </div>
+      <div class="field">
+        <label>Opening Date</label>
+        <input type="date" id="accountModalOpeningDate">
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:6px;">
+      <label>Department Members</label>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="accountModalMemberInput" placeholder="Member name" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();addAccountMember();}">
+        <button class="btn btn-light btn-sm" type="button" onclick="addAccountMember()">Add</button>
+      </div>
+      <div class="chip-list" id="accountModalMemberChips"></div>
+    </div>
+    <div id="accountModalError" style="color:var(--red);font-size:12.5px;min-height:16px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-light" onclick="closeModal('accountModal')">Cancel</button>
+      <button class="btn btn-gold" onclick="saveAccount()">Save Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- Entry Modal -->
+<div class="modal-overlay" id="entryModal">
+  <div class="modal-box">
+    <h3 id="entryModalTitle">Add Entry</h3>
+    <div class="type-toggle">
+      <label id="typeIncomeLabel"><input type="radio" name="entryType" value="income" onchange="onEntryTypeChange()"><span>Income (adds to balance)</span></label>
+      <label id="typeExpenseLabel"><input type="radio" name="entryType" value="expense" onchange="onEntryTypeChange()"><span>Expense (reduces balance)</span></label>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="entryDate">
+      </div>
+      <div class="field">
+        <label>Amount ($)</label>
+        <input type="number" step="0.01" min="0" id="entryAmount" placeholder="0.00">
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Category</label>
+      <select id="entryCategory" onchange="toggleCustomCategoryField()"></select>
+    </div>
+    <div class="field" style="margin-bottom:12px;" id="entryCategoryCustomField">
+      <label>Custom Category Name</label>
+      <input type="text" id="entryCategoryCustom" placeholder="Type a new category name">
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Description (what it was for)</label>
+      <textarea id="entryDescription" rows="2" placeholder="e.g. Sunday service offering, electricity bill for July..."></textarea>
+    </div>
+    <div id="entryModalError" style="color:var(--red);font-size:12.5px;min-height:16px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-light" onclick="closeModal('entryModal')">Cancel</button>
+      <button class="btn btn-gold" onclick="saveEntry()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Modal -->
+<div class="modal-overlay" id="adminModal">
+  <div class="modal-box">
+    <h3>Add Admin</h3>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Full Name</label>
+      <input type="text" id="adminName" placeholder="e.g. Pastor John">
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Email</label>
+      <input type="email" id="adminEmail" placeholder="name@church.org">
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Temporary Password</label>
+      <input type="text" id="adminPassword" placeholder="At least 6 characters">
+    </div>
+    <div id="adminModalError"></div>
+    <div class="modal-actions">
+      <button class="btn btn-light" onclick="closeModal('adminModal')">Cancel</button>
+      <button class="btn btn-gold" onclick="saveAdmin()">Add Admin</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const INCOME_CATEGORIES = ['Sunday Offering','Tithe','Partnership / Pledge','Special Offering','Fundraising / Harvest','Donation/Gift','Other Income'];
+const EXPENSE_CATEGORIES = ['Utilities','Maintenance & Repairs','Salaries & Welfare','Missions & Outreach','Administration & Supplies','Equipment','Events & Programs','Other Expense'];
+const AVATAR_COLORS = ['#1f3a5f','#c8963e','#1e7d4f','#7a4fb2','#b23b3b','#2b7a8c','#a9782a','#5b6b8c'];
+const POLL_INTERVAL_MS = 20000;
+
+let state = { accounts: {}, accountOrder: [], transactions: [], customCategories: { income: [], expense: [] } };
+let currentUser = null;
+let editingId = null;
+let entryAccount = null;
+let currentLedgerAccount = null;
+let lastReportRows = null;
+let lastReportMeta = null;
+let pollTimer = null;
+let adminsCache = [];
+
+let accountModalEditingId = null;
+let accountModalLogoData = null;
+let accountModalMembers = [];
+
+function todayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+
+// ---------- API helper ----------
+
+async function apiFetch(url, options) {
+  let res;
+  try {
+    res = await fetch(url, Object.assign({
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+    }, options));
+  } catch (e) {
+    showConnError('Could not reach the server. Check your connection and try again.');
+    throw e;
+  }
+  if (res.status === 401) {
+    showLoginScreen();
+    throw new Error('Not logged in.');
+  }
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    throw new Error(data.error || 'Something went wrong.');
+  }
+  hideConnError();
+  return data;
+}
+
+function showConnError(msg) {
+  const el = document.getElementById('connError');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+function hideConnError() {
+  document.getElementById('connError').classList.remove('show');
+}
+
+// ---------- Auth ----------
+
+function showLoginScreen(message) {
+  document.getElementById('appShell').classList.add('hidden');
+  document.getElementById('loginScreen').classList.add('active');
+  document.getElementById('loginError').textContent = message || '';
+  stopPolling();
+  currentUser = null;
+}
+
+function showApp() {
+  document.getElementById('loginScreen').classList.remove('active');
+  document.getElementById('appShell').classList.remove('hidden');
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  errEl.textContent = '';
+  if (!email || !password) { errEl.textContent = 'Enter your email and password.'; return; }
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) { errEl.textContent = data.error || 'Login failed.'; return; }
+    currentUser = data;
+    document.getElementById('loginPassword').value = '';
+    await bootApp();
+  } catch (e) {
+    errEl.textContent = 'Could not reach the server. Please try again.';
+  }
+}
+
+async function logout() {
+  try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+  showLoginScreen();
+}
+
+async function checkAuthAndStart() {
+  try {
+    const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+    if (res.ok) {
+      currentUser = await res.json();
+      await bootApp();
+    } else {
+      showLoginScreen();
+    }
+  } catch (e) {
+    showLoginScreen('Could not reach the server.');
+  }
+}
+
+async function bootApp() {
+  showApp();
+  document.getElementById('currentUserLabel').textContent = currentUser.name;
+  try {
+    await fetchAllData();
+  } catch (e) {
+    console.error(e);
+  }
+  currentLedgerAccount = null;
+  render();
+  renderAdmins();
+  if (!getAccountIds().length) showTab('manage');
+  startPolling();
+}
+
+function startPolling() {
+  stopPolling();
+  pollTimer = setInterval(refreshQuiet, POLL_INTERVAL_MS);
+  window.addEventListener('focus', refreshQuiet);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+}
+function stopPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = null;
+  window.removeEventListener('focus', refreshQuiet);
+  document.removeEventListener('visibilitychange', onVisibilityChange);
+}
+function onVisibilityChange() {
+  if (!document.hidden) refreshQuiet();
+}
+async function refreshQuiet() {
+  if (!currentUser) return;
+  try {
+    const prev = currentLedgerAccount;
+    await fetchAllData();
+    currentLedgerAccount = (prev && state.accounts[prev]) ? prev : null;
+    render();
+    renderAdmins();
+  } catch (e) { /* transient errors are fine to ignore on background refresh */ }
+}
+
+// ---------- Data fetching ----------
+
+async function fetchAllData() {
+  const [accounts, transactions, categories] = await Promise.all([
+    apiFetch('/api/accounts'),
+    apiFetch('/api/transactions'),
+    apiFetch('/api/categories'),
+  ]);
+  state.accounts = {};
+  state.accountOrder = [];
+  accounts.forEach(a => { state.accounts[a.id] = a; state.accountOrder.push(a.id); });
+  state.transactions = transactions;
+  state.customCategories = categories;
+}
+
+function getAccountIds() {
+  return state.accountOrder.filter(id => state.accounts[id]);
+}
+function getAccount(id) {
+  return state.accounts[id] || null;
+}
+function getAccountName(id) {
+  const a = getAccount(id);
+  return a ? a.name : '(deleted account)';
+}
+function getInitials(name) {
+  const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  if (parts.length === 1) return parts[0].slice(0,2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+function colorForId(id) {
+  let h = 0;
+  const s = String(id || '');
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+function avatarHtml(id, size) {
+  const a = getAccount(id);
+  const name = a ? a.name : '?';
+  size = size || 40;
+  if (a && a.logo) {
+    return `<div class="avatar" style="width:${size}px;height:${size}px;"><img src="${a.logo}" alt=""></div>`;
+  }
+  return `<div class="avatar" style="width:${size}px;height:${size}px;background:${colorForId(id)};font-size:${Math.round(size*0.35)}px;">${getInitials(name)}</div>`;
+}
+
+function getCategories(type) {
+  const base = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const custom = (state.customCategories && state.customCategories[type]) || [];
+  return base.concat(custom.filter(c => !base.includes(c)));
+}
+
+function fmt(n) {
+  const v = Number(n) || 0;
+  return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function signedAmount(tx) {
+  return tx.type === 'income' ? Math.abs(tx.amount) : -Math.abs(tx.amount);
+}
+function sortedTx(accountKey) {
+  return state.transactions
+    .filter(t => t.account === accountKey)
+    .slice()
+    .sort((a,b) => (a.date === b.date) ? (a.createdAt < b.createdAt ? -1 : 1) : (a.date < b.date ? -1 : 1));
+}
+function currentBalance(accountKey, asOfDate) {
+  const acc = state.accounts[accountKey];
+  if (!acc) return 0;
+  let bal = Number(acc.opening) || 0;
+  state.transactions
+    .filter(t => t.account === accountKey && (!asOfDate || t.date <= asOfDate))
+    .forEach(t => { bal += signedAmount(t); });
+  return bal;
+}
+function periodTotals(accountKeys, fromDate, toDate) {
+  let income = 0, expense = 0;
+  const rows = [];
+  state.transactions.forEach(t => {
+    if (!accountKeys.includes(t.account)) return;
+    if (fromDate && t.date < fromDate) return;
+    if (toDate && t.date > toDate) return;
+    if (t.type === 'income') income += Math.abs(t.amount); else expense += Math.abs(t.amount);
+    rows.push(t);
+  });
+  rows.sort((a,b) => (a.date === b.date) ? (a.createdAt < b.createdAt ? -1 : 1) : (a.date < b.date ? -1 : 1));
+  return { income, expense, net: income - expense, rows };
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------- Rendering ----------
+
+function render() {
+  renderDashboard();
+  renderLedger();
+  renderManageAccounts();
+  renderReportAccountOptions();
+}
+
+function renderDashboard() {
+  const wrap = document.getElementById('dashboardCards');
+  const ids = getAccountIds();
+  if (!ids.length) {
+    wrap.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">No accounts yet. <button class="btn btn-gold btn-sm" onclick="showTab('manage')">+ Add an Account</button></div>`;
+  } else {
+    wrap.innerHTML = '';
+    ids.forEach(id => {
+      const bal = currentBalance(id);
+      const now = new Date();
+      const monthStart = now.toISOString().slice(0,7) + '-01';
+      const t = periodTotals([id], monthStart, todayStr());
+      const card = document.createElement('div');
+      card.className = 'account-card';
+      card.innerHTML = `
+        <div class="account-card-head">
+          ${avatarHtml(id, 40)}
+          <h2>${escapeHtml(getAccountName(id))}</h2>
+        </div>
+        <div class="balance">${fmt(bal)}</div>
+        <div class="stat-row">
+          <div class="stat in">This month in<b>${fmt(t.income)}</b></div>
+          <div class="stat out">This month out<b>${fmt(t.expense)}</b></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-green btn-sm" onclick="openEntryModal('${id}','income')">+ Add Income</button>
+          <button class="btn btn-red btn-sm" onclick="openEntryModal('${id}','expense')">+ Add Expense</button>
+          <button class="btn btn-light btn-sm" onclick="viewLedgerFor('${id}')">View Ledger</button>
+        </div>
+      `;
+      wrap.appendChild(card);
+    });
+  }
+
+  const recentBody = document.getElementById('recentActivityBody');
+  const all = state.transactions.slice().sort((a,b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0,10);
+  recentBody.innerHTML = all.length ? all.map(t => `
+    <tr>
+      <td>${t.date}</td>
+      <td>${escapeHtml(getAccountName(t.account))}</td>
+      <td><span class="tag">${escapeHtml(t.category)}</span></td>
+      <td>${escapeHtml(t.description||'')}${t.createdByName ? `<div class="by-line">added by ${escapeHtml(t.createdByName)}</div>` : ''}</td>
+      <td class="${t.type==='income'?'amt-in':'amt-out'}">${t.type==='income'?'+':'-'}${fmt(Math.abs(t.amount))}</td>
+    </tr>
+  `).join('') : `<tr class="empty-row"><td colspan="5">No transactions yet. Use "Add Income" or "Add Expense" to get started.</td></tr>`;
+}
+
+function viewLedgerFor(id) {
+  currentLedgerAccount = id;
+  showTab('ledger');
+  renderLedger();
+}
+function onLedgerAccountChange() {
+  currentLedgerAccount = document.getElementById('ledgerAccountSelect').value;
+  renderLedger();
+}
+
+function renderLedger() {
+  const ids = getAccountIds();
+  const sel = document.getElementById('ledgerAccountSelect');
+
+  if (!ids.length) {
+    sel.innerHTML = '<option value="">No accounts</option>';
+    document.getElementById('ledgerTitle').textContent = 'Account Ledger';
+    document.getElementById('ledgerBalanceLabel').textContent = fmt(0);
+    document.getElementById('ledgerBody').innerHTML = `<tr class="empty-row"><td colspan="7">No accounts yet. Go to "Accounts" to add one.</td></tr>`;
+    return;
+  }
+
+  if (!currentLedgerAccount || !ids.includes(currentLedgerAccount)) {
+    currentLedgerAccount = ids[0];
+  }
+  sel.innerHTML = ids.map(id => `<option value="${id}" ${id===currentLedgerAccount?'selected':''}>${escapeHtml(getAccountName(id))}</option>`).join('');
+
+  const accountKey = currentLedgerAccount;
+  document.getElementById('ledgerTitle').textContent = getAccountName(accountKey) + ' Ledger';
+  document.getElementById('ledgerBalanceLabel').textContent = fmt(currentBalance(accountKey));
+
+  const body = document.getElementById('ledgerBody');
+  const tx = sortedTx(accountKey);
+  const acc = state.accounts[accountKey];
+  let running = Number(acc.opening) || 0;
+  const rowsWithBalance = tx.map(t => { running += signedAmount(t); return { t, running }; });
+  rowsWithBalance.reverse();
+
+  const openingRow = `<tr><td>${acc.openingDate}</td><td colspan="4"><em>Opening balance</em></td><td><b>${fmt(acc.opening)}</b></td><td></td></tr>`;
+
+  body.innerHTML = (rowsWithBalance.length ? rowsWithBalance.map(({t, running}) => `
+    <tr>
+      <td>${t.date}</td>
+      <td>${t.type === 'income' ? '<span class="tag" style="background:var(--green-bg);color:var(--green);">Income</span>' : '<span class="tag" style="background:var(--red-bg);color:var(--red);">Expense</span>'}</td>
+      <td><span class="tag">${escapeHtml(t.category)}</span></td>
+      <td>${escapeHtml(t.description||'')}${t.createdByName ? `<div class="by-line">added by ${escapeHtml(t.createdByName)}</div>` : ''}</td>
+      <td class="${t.type==='income'?'amt-in':'amt-out'}">${t.type==='income'?'+':'-'}${fmt(Math.abs(t.amount))}</td>
+      <td>${fmt(running)}</td>
+      <td class="row-actions">
+        <button class="btn btn-light btn-sm" onclick="editEntry('${t.id}')">Edit</button>
+        <button class="btn btn-red btn-sm" onclick="deleteEntry('${t.id}')">Delete</button>
+      </td>
+    </tr>
+  `).join('') : '') + openingRow;
+}
+
+// ---------- Tabs / modals ----------
+
+function showTab(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ---------- Manage Accounts ----------
+
+function renderManageAccounts() {
+  const ids = getAccountIds();
+  const list = document.getElementById('accountsManageList');
+  if (!ids.length) {
+    list.innerHTML = `<div class="empty-state">No accounts yet. Click "+ Add Account" to create your first one.</div>`;
+    return;
+  }
+  list.innerHTML = ids.map(id => {
+    const a = state.accounts[id];
+    const memberLabel = a.members.length ? a.members.length + ' member' + (a.members.length === 1 ? '' : 's') + ': ' + a.members.join(', ') : 'No department members added';
+    return `
+      <div class="manage-item">
+        ${avatarHtml(id, 44)}
+        <div class="info">
+          <div class="name">${escapeHtml(a.name)}</div>
+          <div class="meta">${escapeHtml(memberLabel)}</div>
+        </div>
+        <div class="bal">${fmt(currentBalance(id))}</div>
+        <div class="actions">
+          <button class="btn btn-light btn-sm" onclick="openAccountModal('${id}')">Edit</button>
+          <button class="btn btn-red btn-sm" onclick="deleteAccount('${id}')">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openAccountModal(id) {
+  accountModalEditingId = id;
+  accountModalLogoData = null;
+  accountModalMembers = [];
+  document.getElementById('accountModalError').textContent = '';
+  document.getElementById('accountModalLogoInput').value = '';
+  document.getElementById('accountModalMemberInput').value = '';
+
+  if (id) {
+    const a = state.accounts[id];
+    document.getElementById('accountModalTitle').textContent = 'Edit Account';
+    document.getElementById('accountModalName').value = a.name;
+    document.getElementById('accountModalOpening').value = a.opening;
+    document.getElementById('accountModalOpeningDate').value = a.openingDate;
+    accountModalLogoData = a.logo || null;
+    accountModalMembers = a.members.slice();
+  } else {
+    document.getElementById('accountModalTitle').textContent = 'Add Account';
+    document.getElementById('accountModalName').value = '';
+    document.getElementById('accountModalOpening').value = 0;
+    document.getElementById('accountModalOpeningDate').value = todayStr();
+  }
+  renderAccountModalLogoPreview();
+  renderAccountModalMemberChips();
+  document.getElementById('accountModal').classList.add('open');
+}
+
+function renderAccountModalLogoPreview() {
+  const el = document.getElementById('accountModalLogoPreview');
+  if (accountModalLogoData) {
+    el.style.background = 'transparent';
+    el.innerHTML = `<img src="${accountModalLogoData}" alt="">`;
+  } else {
+    const nameVal = document.getElementById('accountModalName').value || '?';
+    el.style.background = colorForId(accountModalEditingId || nameVal);
+    el.innerHTML = getInitials(nameVal);
+  }
+}
+function onLogoFileChange(evt) {
+  const file = evt.target.files && evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    accountModalLogoData = reader.result;
+    renderAccountModalLogoPreview();
+  };
+  reader.readAsDataURL(file);
+}
+function removeAccountLogo() {
+  accountModalLogoData = null;
+  document.getElementById('accountModalLogoInput').value = '';
+  renderAccountModalLogoPreview();
+}
+function addAccountMember() {
+  const input = document.getElementById('accountModalMemberInput');
+  const name = input.value.trim();
+  if (!name) return;
+  accountModalMembers.push(name);
+  input.value = '';
+  renderAccountModalMemberChips();
+}
+function removeAccountMember(index) {
+  accountModalMembers.splice(index, 1);
+  renderAccountModalMemberChips();
+}
+function renderAccountModalMemberChips() {
+  const wrap = document.getElementById('accountModalMemberChips');
+  wrap.innerHTML = accountModalMembers.map((m, i) => `
+    <span class="chip">${escapeHtml(m)}<button type="button" onclick="removeAccountMember(${i})">&times;</button></span>
+  `).join('');
+}
+
+async function saveAccount() {
+  const name = document.getElementById('accountModalName').value.trim();
+  const opening = parseFloat(document.getElementById('accountModalOpening').value) || 0;
+  const openingDate = document.getElementById('accountModalOpeningDate').value || todayStr();
+  const errEl = document.getElementById('accountModalError');
+  errEl.textContent = '';
+  if (!name) { errEl.textContent = 'Please enter an account name.'; return; }
+
+  const payload = { name, logo: accountModalLogoData, opening, openingDate, members: accountModalMembers.slice() };
+  try {
+    if (accountModalEditingId) {
+      await apiFetch('/api/accounts/' + accountModalEditingId, { method: 'PUT', body: JSON.stringify(payload) });
+    } else {
+      await apiFetch('/api/accounts', { method: 'POST', body: JSON.stringify(payload) });
+    }
+    await fetchAllData();
+    render();
+    closeModal('accountModal');
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+async function deleteAccount(id) {
+  const a = state.accounts[id];
+  if (!a) return;
+  const txCount = state.transactions.filter(t => t.account === id).length;
+  const warning = txCount
+    ? `Delete "${a.name}"? This will permanently remove this account and all ${txCount} transaction${txCount===1?'':'s'} in its ledger. This cannot be undone.`
+    : `Delete "${a.name}"? This cannot be undone.`;
+  if (!confirm(warning)) return;
+  try {
+    await apiFetch('/api/accounts/' + id, { method: 'DELETE' });
+    if (currentLedgerAccount === id) currentLedgerAccount = null;
+    await fetchAllData();
+    render();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+// ---------- Entry modal ----------
+
+function openEntryModal(accountKey, type) {
+  if (!accountKey) { alert('Please add an account first (Accounts tab).'); return; }
+  editingId = null;
+  entryAccount = accountKey;
+  document.getElementById('entryModalError').textContent = '';
+  document.getElementById('entryModalTitle').textContent = 'Add Entry — ' + getAccountName(accountKey);
+  document.getElementById('entryDate').value = todayStr();
+  document.getElementById('entryAmount').value = '';
+  document.getElementById('entryDescription').value = '';
+  document.querySelector(`input[name="entryType"][value="${type}"]`).checked = true;
+  onEntryTypeChange();
+  document.getElementById('entryModal').classList.add('open');
+}
+
+function editEntry(id) {
+  const t = state.transactions.find(x => x.id === id);
+  if (!t) return;
+  editingId = id;
+  entryAccount = t.account;
+  document.getElementById('entryModalError').textContent = '';
+  document.getElementById('entryModalTitle').textContent = 'Edit Entry — ' + getAccountName(t.account);
+  document.getElementById('entryDate').value = t.date;
+  document.getElementById('entryAmount').value = Math.abs(t.amount);
+  document.getElementById('entryDescription').value = t.description || '';
+  document.querySelector(`input[name="entryType"][value="${t.type}"]`).checked = true;
+  onEntryTypeChange();
+  const sel = document.getElementById('entryCategory');
+  const hasOption = Array.from(sel.options).some(o => o.value === t.category);
+  if (hasOption) {
+    sel.value = t.category;
+  } else {
+    sel.value = '__custom__';
+    document.getElementById('entryCategoryCustom').value = t.category;
+  }
+  toggleCustomCategoryField();
+  document.getElementById('entryModal').classList.add('open');
+}
+
+async function deleteEntry(id) {
+  if (!confirm('Delete this entry? This cannot be undone.')) return;
+  try {
+    await apiFetch('/api/transactions/' + id, { method: 'DELETE' });
+    await fetchAllData();
+    render();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+function onEntryTypeChange() {
+  const type = document.querySelector('input[name="entryType"]:checked')?.value || 'income';
+  const cats = getCategories(type);
+  const sel = document.getElementById('entryCategory');
+  sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') +
+    '<option value="__custom__">+ Type my own category...</option>';
+  document.getElementById('typeIncomeLabel').classList.toggle('in-active', type === 'income');
+  document.getElementById('typeExpenseLabel').classList.toggle('out-active', type === 'expense');
+  document.getElementById('entryCategoryCustom').value = '';
+  toggleCustomCategoryField();
+}
+function toggleCustomCategoryField() {
+  const sel = document.getElementById('entryCategory');
+  const isCustom = sel.value === '__custom__';
+  document.getElementById('entryCategoryCustomField').style.display = isCustom ? 'block' : 'none';
+}
+
+async function saveEntry() {
+  const type = document.querySelector('input[name="entryType"]:checked')?.value;
+  const date = document.getElementById('entryDate').value;
+  const amount = parseFloat(document.getElementById('entryAmount').value);
+  let category = document.getElementById('entryCategory').value;
+  const description = document.getElementById('entryDescription').value.trim();
+  const errEl = document.getElementById('entryModalError');
+  errEl.textContent = '';
+
+  if (category === '__custom__') {
+    category = document.getElementById('entryCategoryCustom').value.trim();
+  }
+
+  if (!date) { errEl.textContent = 'Please choose a date.'; return; }
+  if (!amount || amount <= 0) { errEl.textContent = 'Please enter an amount greater than 0.'; return; }
+  if (!category) { errEl.textContent = 'Please choose or type a category.'; return; }
+
+  try {
+    if (!getCategories(type).includes(category)) {
+      await apiFetch('/api/categories', { method: 'POST', body: JSON.stringify({ type, name: category }) });
+    }
+    if (editingId) {
+      await apiFetch('/api/transactions/' + editingId, { method: 'PUT', body: JSON.stringify({ date, type, category, description, amount }) });
+    } else {
+      await apiFetch('/api/transactions', { method: 'POST', body: JSON.stringify({ accountId: entryAccount, date, type, category, description, amount }) });
+    }
+    await fetchAllData();
+    render();
+    closeModal('entryModal');
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+// ---------- Admins ----------
+
+function openAdminModal() {
+  document.getElementById('adminName').value = '';
+  document.getElementById('adminEmail').value = '';
+  document.getElementById('adminPassword').value = '';
+  document.getElementById('adminModalError').textContent = '';
+  document.getElementById('adminModal').classList.add('open');
+}
+
+async function saveAdmin() {
+  const name = document.getElementById('adminName').value.trim();
+  const email = document.getElementById('adminEmail').value.trim();
+  const password = document.getElementById('adminPassword').value;
+  const errEl = document.getElementById('adminModalError');
+  errEl.textContent = '';
+  if (!name || !email || !password) { errEl.textContent = 'All fields are required.'; return; }
+  try {
+    await apiFetch('/api/users', { method: 'POST', body: JSON.stringify({ name, email, password }) });
+    closeModal('adminModal');
+    renderAdmins();
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+async function deleteAdmin(id, name) {
+  if (!confirm(`Remove admin "${name}"? They will no longer be able to log in.`)) return;
+  try {
+    await apiFetch('/api/users/' + id, { method: 'DELETE' });
+    renderAdmins();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function renderAdmins() {
+  try {
+    adminsCache = await apiFetch('/api/users');
+  } catch (e) { return; }
+  const list = document.getElementById('adminsList');
+  list.innerHTML = adminsCache.map(u => `
+    <div class="manage-item">
+      <div class="avatar" style="background:${colorForId(u.id)};">${getInitials(u.name)}</div>
+      <div class="info">
+        <div class="name">${escapeHtml(u.name)}${currentUser && currentUser.id===u.id ? ' (you)' : ''}</div>
+        <div class="meta">${escapeHtml(u.email)} · added ${String(u.createdAt).slice(0,10)}</div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-red btn-sm" onclick="deleteAdmin('${u.id}','${escapeHtml(u.name)}')" ${adminsCache.length<=1?'disabled title="Cannot delete the only remaining admin"':''}>Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ---------- Reports ----------
+
+function renderReportAccountOptions() {
+  const sel = document.getElementById('reportAccount');
+  const prev = sel.value;
+  const ids = getAccountIds();
+  sel.innerHTML = '<option value="all">All Accounts</option>' +
+    ids.map(id => `<option value="${id}">${escapeHtml(getAccountName(id))}</option>`).join('');
+  if (prev && (prev === 'all' || ids.includes(prev))) sel.value = prev;
+}
+
+function onPeriodChange() {
+  const v = document.getElementById('reportPeriod').value;
+  const custom = v === 'custom';
+  document.getElementById('customFromField').style.display = custom ? 'block' : 'none';
+  document.getElementById('customToField').style.display = custom ? 'block' : 'none';
+}
+
+function resolvePeriod() {
+  const v = document.getElementById('reportPeriod').value;
+  const now = new Date();
+  let from = null, to = todayStr(), label = '';
+  if (v === 'this-month') {
+    from = now.toISOString().slice(0,7) + '-01';
+    label = now.toLocaleString(undefined, { month: 'long', year: 'numeric' });
+  } else if (v === 'last-month') {
+    const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    from = lm.toISOString().slice(0,7) + '-01';
+    to = new Date(now.getFullYear(), now.getMonth(), 0).toISOString().slice(0,10);
+    label = lm.toLocaleString(undefined, { month: 'long', year: 'numeric' });
+  } else if (v === 'this-year') {
+    from = now.getFullYear() + '-01-01';
+    label = 'Year ' + now.getFullYear();
+  } else if (v === 'all') {
+    from = null; to = null;
+    label = 'All Time';
+  } else if (v === 'custom') {
+    from = document.getElementById('reportFrom').value || null;
+    to = document.getElementById('reportTo').value || null;
+    label = (from || '…') + ' to ' + (to || '…');
+  }
+  return { from, to, label };
+}
+
+function generateReport() {
+  const accSel = document.getElementById('reportAccount').value;
+  const accountKeys = accSel === 'all' ? getAccountIds() : [accSel];
+  const { from, to, label } = resolvePeriod();
+
+  const totals = periodTotals(accountKeys, from, to);
+
+  const openingBalances = accountKeys.map(k => {
+    const acc = state.accounts[k];
+    if (!acc) return 0;
+    let bal = Number(acc.opening) || 0;
+    state.transactions.filter(t => t.account === k && from && t.date < from).forEach(t => bal += signedAmount(t));
+    return bal;
+  });
+  const openingTotal = openingBalances.reduce((a,b) => a+b, 0);
+  const closingTotal = openingTotal + totals.net;
+
+  document.getElementById('reportArea').style.display = 'block';
+  document.getElementById('reportTitleAccount').textContent =
+    accSel === 'all' ? 'Combined Financial Report' : getAccountName(accSel) + ' — Financial Report';
+  document.getElementById('reportTitlePeriod').textContent = 'Period: ' + label + '  |  Generated ' + todayStr();
+
+  document.getElementById('reportSummaryGrid').innerHTML = `
+    <div class="summary-box"><div class="lbl">Opening Balance</div><div class="val">${fmt(openingTotal)}</div></div>
+    <div class="summary-box in"><div class="lbl">Total Income</div><div class="val">${fmt(totals.income)}</div></div>
+    <div class="summary-box out"><div class="lbl">Total Expenses</div><div class="val">${fmt(totals.expense)}</div></div>
+    <div class="summary-box"><div class="lbl">Net Change</div><div class="val">${fmt(totals.net)}</div></div>
+    <div class="summary-box"><div class="lbl">Closing Balance</div><div class="val">${fmt(closingTotal)}</div></div>
+  `;
+
+  const byCat = {};
+  totals.rows.forEach(t => {
+    const key = t.type + '|' + t.category;
+    byCat[key] = (byCat[key] || 0) + Math.abs(t.amount);
+  });
+  const catKeys = Object.keys(byCat).sort();
+  document.getElementById('reportBreakdownWrap').innerHTML = catKeys.length ? `
+    <h4>Breakdown by Category</h4>
+    <table>
+      <thead><tr><th>Type</th><th>Category</th><th>Total</th></tr></thead>
+      <tbody>
+        ${catKeys.map(k => {
+          const [type, cat] = k.split('|');
+          return `<tr><td>${type === 'income' ? 'Income' : 'Expense'}</td><td>${escapeHtml(cat)}</td><td class="${type==='income'?'amt-in':'amt-out'}">${fmt(byCat[k])}</td></tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  ` : '';
+
+  document.getElementById('reportTxBody').innerHTML = totals.rows.length ? totals.rows.map(t => `
+    <tr>
+      <td>${t.date}</td>
+      <td>${escapeHtml(getAccountName(t.account))}</td>
+      <td>${t.type === 'income' ? 'Income' : 'Expense'}</td>
+      <td>${escapeHtml(t.category)}</td>
+      <td>${escapeHtml(t.description||'')}</td>
+      <td class="${t.type==='income'?'amt-in':'amt-out'}">${t.type==='income'?'+':'-'}${fmt(Math.abs(t.amount))}</td>
+    </tr>
+  `).join('') : `<tr class="empty-row"><td colspan="6">No transactions in this period.</td></tr>`;
+
+  document.getElementById('printBtn').disabled = false;
+  lastReportRows = totals.rows;
+  lastReportMeta = { accSel, label, openingTotal, totals, closingTotal, catKeys, byCat };
+  buildPrintSection();
+}
+
+function buildPrintSection() {
+  if (!lastReportMeta) return;
+  const m = lastReportMeta;
+  const title = m.accSel === 'all' ? 'Combined Financial Report' : getAccountName(m.accSel) + ' — Financial Report';
+  const catRows = m.catKeys.map(k => {
+    const [type, cat] = k.split('|');
+    return `<tr><td>${type === 'income' ? 'Income' : 'Expense'}</td><td>${escapeHtml(cat)}</td><td>${fmt(m.byCat[k])}</td></tr>`;
+  }).join('');
+  const txRows = m.totals.rows.map(t => `
+    <tr>
+      <td>${t.date}</td>
+      <td>${escapeHtml(getAccountName(t.account))}</td>
+      <td>${t.type === 'income' ? 'Income' : 'Expense'}</td>
+      <td>${escapeHtml(t.category)}</td>
+      <td>${escapeHtml(t.description||'')}</td>
+      <td>${t.type==='income'?'+':'-'}${fmt(Math.abs(t.amount))}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('printSection').innerHTML = `
+    <div style="font-family:Arial,sans-serif;color:#1a1a1a;padding:20px;">
+      <h2 style="text-align:center;margin-bottom:2px;">${title}</h2>
+      <p style="text-align:center;color:#555;margin-top:0;">Period: ${m.label} &nbsp;|&nbsp; Generated ${todayStr()}</p>
+      <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;">
+        <tr><td style="padding:4px 0;">Opening Balance</td><td style="text-align:right;">${fmt(m.openingTotal)}</td></tr>
+        <tr><td style="padding:4px 0;">Total Income</td><td style="text-align:right;">${fmt(m.totals.income)}</td></tr>
+        <tr><td style="padding:4px 0;">Total Expenses</td><td style="text-align:right;">${fmt(m.totals.expense)}</td></tr>
+        <tr><td style="padding:4px 0;font-weight:bold;">Net Change</td><td style="text-align:right;font-weight:bold;">${fmt(m.totals.net)}</td></tr>
+        <tr><td style="padding:4px 0;font-weight:bold;">Closing Balance</td><td style="text-align:right;font-weight:bold;">${fmt(m.closingTotal)}</td></tr>
+      </table>
+      ${catRows ? `<h3 style="font-size:14px;">Breakdown by Category</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:16px;">
+        <thead><tr style="border-bottom:1px solid #ccc;"><th style="text-align:left;padding:4px;">Type</th><th style="text-align:left;padding:4px;">Category</th><th style="text-align:right;padding:4px;">Total</th></tr></thead>
+        <tbody>${catRows}</tbody>
+      </table>` : ''}
+      <h3 style="font-size:14px;">Transactions</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead><tr style="border-bottom:1px solid #ccc;">
+          <th style="text-align:left;padding:4px;">Date</th>
+          <th style="text-align:left;padding:4px;">Account</th>
+          <th style="text-align:left;padding:4px;">Type</th>
+          <th style="text-align:left;padding:4px;">Category</th>
+          <th style="text-align:left;padding:4px;">Description</th>
+          <th style="text-align:right;padding:4px;">Amount</th>
+        </tr></thead>
+        <tbody>${txRows || '<tr><td colspan="6" style="padding:8px;text-align:center;color:#777;">No transactions in this period.</td></tr>'}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function printReport() {
+  if (!lastReportMeta) return;
+  buildPrintSection();
+  window.print();
+}
+
+// ---------- Init ----------
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('todayLabel').textContent = 'Today: ' + new Date().toLocaleDateString(undefined, { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  document.getElementById('reportFrom').value = todayStr();
+  document.getElementById('reportTo').value = todayStr();
+  checkAuthAndStart();
+});
+</script>
+
+</body>
+</html>

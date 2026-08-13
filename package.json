@@ -1,0 +1,20 @@
+{
+  "name": "church-finance-dashboard",
+  "version": "2.0.0",
+  "description": "Church finance dashboard with multi-user login and a real database (Turso) - manage multiple accounts, track income/expenses, and generate printable reports from any device.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.14.0",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
